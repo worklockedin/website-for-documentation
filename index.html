@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>sai@personal:~</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #000000;
+      --fg: #ffffff;
+      --dim: #666666;
+      --dimmer: #333333;
+      --border: #2a2a2a;
+      --hover-bg: #0f0f0f;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--fg);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+    .cursor { display: inline-block; width: 8px; height: 13px; background: var(--fg); vertical-align: middle; animation: blink 1.1s step-end infinite; margin-left: 2px; }
+
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255,255,255,0.012) 2px, rgba(255,255,255,0.012) 4px);
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* NAV */
+    nav {
+      display: flex;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: #000;
+      z-index: 100;
+    }
+    .nav-tab {
+      background: none;
+      border: none;
+      border-right: 1px solid var(--border);
+      color: var(--dim);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      padding: 10px 18px;
+      cursor: pointer;
+      transition: color 0.15s, background 0.15s;
+    }
+    .nav-tab:hover { color: var(--fg); background: var(--hover-bg); }
+    .nav-tab.active { color: var(--fg); background: var(--hover-bg); border-bottom: 1px solid var(--bg); margin-bottom: -1px; }
+    .nav-tab .prefix { color: var(--dim); }
+    .nav-tab.active .prefix { color: #fff; }
+    .nav-right {
+      margin-left: auto;
+      padding: 10px 16px;
+      color: var(--dim);
+      font-size: 11px;
+      border-left: 1px solid var(--border);
+    }
+
+    /* PAGES */
+    .page { display: none; padding: 28px 32px; max-width: 900px; }
+    .page.active { display: block; animation: fadein 0.2s ease; }
+    @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+
+    /* PROMPT */
+    .prompt { color: var(--dim); margin-bottom: 24px; }
+    .prompt .user { color: #fff; }
+    .prompt .dollar { color: var(--dim); margin: 0 6px; }
+
+    /* HOME */
+    .ascii-art {
+      font-size: 11px;
+      line-height: 1.25;
+      white-space: pre;
+      color: var(--dim);
+      margin-bottom: 28px;
+    }
+    .ascii-art .bright { color: #fff; }
+
+    .section-comment { color: var(--dim); font-style: italic; margin: 20px 0 10px; }
+    .output-line { margin-bottom: 4px; }
+    .output-line .key { color: var(--dim); display: inline-block; min-width: 160px; }
+    .output-line .val { color: #fff; }
+
+    .clock-big {
+      font-size: clamp(26px, 6vw, 50px);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #fff;
+      margin: 8px 0 4px;
+    }
+    .clock-sub { color: var(--dim); font-size: 12px; margin-bottom: 24px; }
+
+    .cmd-list { margin-top: 8px; }
+    .cmd-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 9px 0;
+      border-top: 1px solid var(--border);
+      cursor: pointer;
+      transition: padding-left 0.12s, background 0.12s;
+    }
+    .cmd-item:last-child { border-bottom: 1px solid var(--border); }
+    .cmd-item:hover { padding-left: 8px; background: var(--hover-bg); }
+    .cmd-item .cmd { color: #fff; }
+    .cmd-item .arrow { color: var(--dim); }
+    .cmd-item .desc { color: var(--dim); }
+
+    /* VALUES */
+    .value-block {
+      border: 1px solid var(--border);
+      padding: 16px;
+      margin-bottom: 8px;
+      position: relative;
+      transition: border-color 0.15s;
+    }
+    .value-block:hover { border-color: #444; }
+    .value-idx { font-size: 11px; color: var(--dim); margin-bottom: 6px; }
+    .v-name {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px; font-weight: 700;
+      color: #fff; background: none; border: none; outline: none;
+      width: 100%; margin-bottom: 6px;
+    }
+    .v-name::placeholder { color: var(--dimmer); }
+    .v-desc {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px; color: var(--dim);
+      background: none; border: none; outline: none;
+      width: 100%; resize: none;
+    }
+    .v-desc::placeholder { color: var(--dimmer); }
+    .v-del {
+      position: absolute; top: 12px; right: 12px;
+      background: none; border: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px; color: var(--border); cursor: pointer;
+      transition: color 0.15s;
+    }
+    .v-del:hover { color: #fff; }
+
+    .add-val {
+      background: none;
+      border: 1px dashed var(--border);
+      color: var(--dim);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      padding: 10px 16px;
+      cursor: pointer;
+      width: 100%;
+      text-align: left;
+      margin-top: 6px;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .add-val:hover { border-color: #555; color: #fff; }
+
+    /* JOURNAL */
+    .j-toolbar {
+      display: flex; align-items: center; gap: 16px;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .j-new-btn {
+      background: #fff; color: #000;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px; font-weight: 700;
+      border: none; padding: 7px 14px; cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .j-new-btn:hover { opacity: 0.85; }
+    .j-count { color: var(--dim); font-size: 11px; }
+
+    .entry-form {
+      display: none;
+      border: 1px solid #555;
+      padding: 18px;
+      margin-bottom: 18px;
+      animation: fadein 0.2s;
+    }
+    .entry-form.open { display: block; }
+
+    .f-label { font-size: 11px; color: var(--dim); margin-bottom: 4px; letter-spacing: 0.07em; }
+    .f-input {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px; color: #fff;
+      background: none; border: none;
+      border-bottom: 1px solid var(--border);
+      outline: none; width: 100%;
+      padding: 4px 0 6px; margin-bottom: 16px;
+    }
+    .f-input::placeholder { color: var(--dimmer); }
+    .f-input:focus { border-bottom-color: #fff; }
+    .f-textarea {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px; color: #fff; line-height: 1.75;
+      background: none;
+      border: 1px solid var(--border);
+      outline: none; width: 100%;
+      padding: 10px; resize: vertical;
+      min-height: 140px; margin-bottom: 14px;
+    }
+    .f-textarea::placeholder { color: var(--dimmer); }
+    .f-textarea:focus { border-color: #555; }
+
+    .mood-row { display: flex; gap: 6px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+    .mood-lbl { font-size: 11px; color: var(--dim); margin-right: 4px; }
+    .mood-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--dim);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px; padding: 3px 9px;
+      cursor: pointer;
+      transition: border-color 0.12s, color 0.12s, background 0.12s;
+    }
+    .mood-btn:hover, .mood-btn.sel { border-color: #fff; color: #fff; background: #111; }
+
+    .btn-row { display: flex; gap: 10px; }
+    .btn-p { background: #fff; color: #000; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; border: none; padding: 7px 16px; cursor: pointer; }
+    .btn-s { background: none; color: var(--dim); font-family: 'JetBrains Mono', monospace; font-size: 12px; border: 1px solid var(--border); padding: 7px 14px; cursor: pointer; transition: color 0.15s, border-color 0.15s; }
+    .btn-s:hover { color: #fff; border-color: #555; }
+
+    /* expanded */
+    .entry-exp {
+      display: none;
+      border: 1px solid #555;
+      padding: 20px;
+      margin-bottom: 16px;
+      animation: fadein 0.2s;
+    }
+    .entry-exp.open { display: block; }
+    .exp-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+    .exp-title { font-size: 16px; font-weight: 700; }
+    .exp-meta { font-size: 11px; color: var(--dim); margin-top: 4px; }
+    .exp-body { font-size: 13px; color: var(--dim); white-space: pre-wrap; line-height: 1.85; }
+    .exp-close { background: none; border: 1px solid var(--border); color: var(--dim); font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 4px 10px; cursor: pointer; }
+    .exp-close:hover { color: #fff; border-color: #555; }
+
+    .e-card {
+      border: 1px solid var(--border);
+      padding: 14px 16px;
+      margin-bottom: 8px;
+      position: relative; cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .e-card:hover { border-color: #444; }
+    .e-card-meta { font-size: 11px; color: var(--dim); margin-bottom: 5px; display: flex; gap: 12px; }
+    .e-card-mood { color: #fff; }
+    .e-card-title { font-size: 14px; font-weight: 700; margin-bottom: 5px; }
+    .e-card-preview { font-size: 12px; color: var(--dim); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: pre-wrap; }
+    .e-del { position: absolute; top: 12px; right: 12px; background: none; border: none; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--border); cursor: pointer; }
+    .e-del:hover { color: #fff; }
+
+    .empty { color: var(--dim); font-size: 12px; padding: 20px 0; border-top: 1px solid var(--border); }
+    .empty .cmt { color: var(--dimmer); }
+
+    hr.div { border: none; border-top: 1px solid var(--border); margin: 18px 0; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <button class="nav-tab active" onclick="showPage('home',this)"><span class="prefix">~/</span>home</button>
+  <button class="nav-tab" onclick="showPage('values',this)"><span class="prefix">~/</span>values</button>
+  <button class="nav-tab" onclick="showPage('journal',this)"><span class="prefix">~/</span>journal</button>
+  <div class="nav-right" id="nav-clock">--:-- --</div>
+</nav>
+
+<!-- HOME -->
+<div class="page active" id="home">
+  <div class="prompt"><span class="user">sai</span>@personal<span class="dollar">$</span> whoami<span class="cursor"></span></div>
+
+  <pre class="ascii-art"><span class="bright"> ███████╗ █████╗ ██╗
+ ██╔════╝██╔══██╗██║
+ ███████╗███████║██║
+ ╚════██║██╔══██║██║
+ ███████║██║  ██║██║
+ ╚══════╝╚═╝  ╚═╝╚═╝</span>  <span>// personal documentation system</span></pre>
+
+  <div class="section-comment">// identity</div>
+  <div class="output-line"><span class="key">user</span><span class="val">sai</span></div>
+  <div class="output-line"><span class="key">status</span><span class="val">online</span></div>
+  <div class="output-line"><span class="key">mission</span><span class="val">document, reflect, grow</span></div>
+
+  <div class="section-comment">// local time [pacific]</div>
+  <div class="clock-big" id="clock">--:--:-- --</div>
+  <div class="clock-sub" id="clock-date">loading...</div>
+
+  <div class="section-comment">// navigation</div>
+  <div class="cmd-list">
+    <div class="cmd-item" onclick="showPage('values', document.querySelectorAll('.nav-tab')[1])">
+      <span class="cmd">$ cd ~/values</span>
+      <span class="arrow">→</span>
+      <span class="desc">core values &amp; principles</span>
+    </div>
+    <div class="cmd-item" onclick="showPage('journal', document.querySelectorAll('.nav-tab')[2])">
+      <span class="cmd">$ cd ~/journal</span>
+      <span class="arrow">→</span>
+      <span class="desc">ongoing thoughts &amp; entries</span>
+    </div>
+  </div>
+</div>
+
+<!-- VALUES -->
+<div class="page" id="values">
+  <div class="prompt"><span class="user">sai</span>@personal<span class="dollar">$</span> cat values.md<span class="cursor"></span></div>
+  <div class="section-comment">// click any field to edit — saves automatically</div>
+  <hr class="div">
+  <div id="values-list"></div>
+  <button class="add-val" onclick="addValue()">+ append new value...</button>
+</div>
+
+<!-- JOURNAL -->
+<div class="page" id="journal">
+  <div class="prompt"><span class="user">sai</span>@personal<span class="dollar">$</span> ls -lt journal/<span class="cursor"></span></div>
+  <div class="j-toolbar">
+    <button class="j-new-btn" onclick="toggleForm()">[ + new entry ]</button>
+    <span class="j-count" id="j-count">// 0 entries</span>
+  </div>
+
+  <div class="entry-form" id="entry-form">
+    <div class="f-label">// TITLE</div>
+    <input class="f-input" id="e-title" placeholder="entry title..." type="text">
+    <div class="f-label">// MOOD TAG</div>
+    <div class="mood-row">
+      <span class="mood-lbl">TAG:</span>
+      <button class="mood-btn" onclick="pickMood(this,'[focused]')">[focused]</button>
+      <button class="mood-btn" onclick="pickMood(this,'[reflective]')">[reflective]</button>
+      <button class="mood-btn" onclick="pickMood(this,'[motivated]')">[motivated]</button>
+      <button class="mood-btn" onclick="pickMood(this,'[tired]')">[tired]</button>
+      <button class="mood-btn" onclick="pickMood(this,'[grateful]')">[grateful]</button>
+    </div>
+    <div class="f-label">// BODY</div>
+    <textarea class="f-textarea" id="e-body" placeholder="write freely..."></textarea>
+    <div class="btn-row">
+      <button class="btn-p" onclick="saveEntry()">SAVE</button>
+      <button class="btn-s" onclick="toggleForm()">cancel</button>
+    </div>
+  </div>
+
+  <div class="entry-exp" id="entry-exp">
+    <div class="exp-top">
+      <div>
+        <div class="exp-title" id="exp-title"></div>
+        <div class="exp-meta" id="exp-meta"></div>
+      </div>
+      <button class="exp-close" onclick="closeExp()">[ close ]</button>
+    </div>
+    <div class="exp-body" id="exp-body"></div>
+  </div>
+
+  <div id="entries-list"></div>
+</div>
+
+<script>
+  // CLOCK
+  function tick() {
+    const now = new Date();
+    const t = now.toLocaleTimeString('en-US',{timeZone:'America/Los_Angeles',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    const d = now.toLocaleDateString('en-US',{timeZone:'America/Los_Angeles',weekday:'long',year:'numeric',month:'long',day:'numeric'});
+    document.getElementById('clock').textContent = t;
+    document.getElementById('clock-date').textContent = d + '  [PT]';
+    document.getElementById('nav-clock').textContent = t;
+  }
+  tick(); setInterval(tick, 1000);
+
+  // NAV
+  function showPage(id, btn) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    if (btn) btn.classList.add('active');
+  }
+
+  // STORAGE
+  const store = {
+    get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+    set: (k, v) => localStorage.setItem(k, JSON.stringify(v))
+  };
+
+  function esc(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // VALUES
+  let values = store.get('sai_values', [
+    { id: 1, name: 'Integrity',     desc: 'Doing the right thing even when no one is watching.' },
+    { id: 2, name: 'Growth',        desc: 'Committing to constant learning and self-improvement.' },
+    { id: 3, name: 'Authenticity',  desc: 'Showing up as my truest self in every situation.' }
+  ]);
+
+  function renderValues() {
+    document.getElementById('values-list').innerHTML = values.map((v, i) => `
+      <div class="value-block">
+        <div class="value-idx">// [${String(i+1).padStart(2,'0')}]</div>
+        <input class="v-name" value="${esc(v.name)}" placeholder="value name..." data-id="${v.id}" oninput="updateVal(${v.id},'name',this.value)">
+        <textarea class="v-desc" rows="2" data-id="${v.id}" oninput="updateVal(${v.id},'desc',this.value)" placeholder="what does this mean to you...">${esc(v.desc)}</textarea>
+        <button class="v-del" onclick="delVal(${v.id})">[ rm ]</button>
+      </div>
+    `).join('');
+  }
+  function updateVal(id, field, val) {
+    const v = values.find(x => x.id === id);
+    if (v) { v[field] = val; store.set('sai_values', values); }
+  }
+  function delVal(id) {
+    if (!confirm('remove this value?')) return;
+    values = values.filter(v => v.id !== id);
+    store.set('sai_values', values);
+    renderValues();
+  }
+  function addValue() {
+    values.push({ id: Date.now(), name: '', desc: '' });
+    store.set('sai_values', values);
+    renderValues();
+    const fields = document.querySelectorAll('.v-name');
+    fields[fields.length-1]?.focus();
+  }
+  renderValues();
+
+  // JOURNAL
+  let entries = store.get('sai_journal', []);
+  let curMood = '';
+
+  function pickMood(btn, val) {
+    document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('sel'));
+    btn.classList.add('sel');
+    curMood = val;
+  }
+  function toggleForm() {
+    const f = document.getElementById('entry-form');
+    f.classList.toggle('open');
+    if (f.classList.contains('open')) document.getElementById('e-title').focus();
+    closeExp();
+  }
+  function saveEntry() {
+    const title = document.getElementById('e-title').value.trim();
+    const body  = document.getElementById('e-body').value.trim();
+    if (!body) { alert('write something first.'); return; }
+    entries.unshift({
+      id: Date.now(), title: title || 'untitled', body, mood: curMood,
+      date: new Date().toLocaleString('en-US',{timeZone:'America/Los_Angeles',dateStyle:'medium',timeStyle:'short'})
+    });
+    store.set('sai_journal', entries);
+    document.getElementById('e-title').value = '';
+    document.getElementById('e-body').value = '';
+    document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('sel'));
+    curMood = '';
+    document.getElementById('entry-form').classList.remove('open');
+    renderEntries();
+  }
+  function delEntry(id) {
+    if (!confirm('delete this entry?')) return;
+    entries = entries.filter(e => e.id !== id);
+    store.set('sai_journal', entries);
+    closeExp();
+    renderEntries();
+  }
+  function openEntry(id) {
+    const e = entries.find(x => x.id === id);
+    if (!e) return;
+    document.getElementById('exp-title').textContent = e.title;
+    document.getElementById('exp-meta').textContent = e.date + (e.mood ? '  ' + e.mood : '');
+    document.getElementById('exp-body').textContent = e.body;
+    const el = document.getElementById('entry-exp');
+    el.classList.add('open');
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function closeExp() { document.getElementById('entry-exp').classList.remove('open'); }
+
+  function renderEntries() {
+    const n = entries.length;
+    document.getElementById('j-count').textContent = `// ${n} ${n===1?'entry':'entries'}`;
+    const list = document.getElementById('entries-list');
+    if (!n) {
+      list.innerHTML = '<div class="empty"><span class="cmt">// no entries yet</span><br>run [ + new entry ] to start writing.</div>';
+      return;
+    }
+    list.innerHTML = entries.map(e => `
+      <div class="e-card" onclick="openEntry(${e.id})">
+        <div class="e-card-meta">
+          <span>${esc(e.date)}</span>
+          ${e.mood ? `<span class="e-card-mood">${esc(e.mood)}</span>` : ''}
+        </div>
+        <div class="e-card-title">${esc(e.title)}</div>
+        <div class="e-card-preview">${esc(e.body)}</div>
+        <button class="e-del" onclick="event.stopPropagation();delEntry(${e.id})">[ rm ]</button>
+      </div>
+    `).join('');
+  }
+  renderEntries();
+</script>
+</body>
+</html>
